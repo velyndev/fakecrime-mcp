@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "fakecrime-mcp",
+  "version": "0.1.0",
+  "description": "Lets the fakecrime-mcp server on this computer read and edit your fakecrime.bio page through your own signed-in tab.",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApJiCHwC0wWYV7SKIpd/BpnviUfvviWkTne9CgBZoCQnVcyZiUJ1ZD5ohCnsq2CK4bDYKs6cqDeyVeTnuRJbXYBw2c++5q3rqk2l4xPhBnkGZ5UBm2lGmV7o/ZYwk2O4qjH5/o1a4zTPjr3e2NNcDMmygHdq/iGduywLIlmKzFUgMjhpPCDB7EHvDjbH1aBpJAQzEycjdmYO1n+uzfwAbqD2TTGm9OlsgOHkaxuAcmEo4I3f9Y7nPM6iGeLDieEE9uPISgpBDaMPEJYtOlskcIg2LPsuqZMmPpKJbv7Lb0lAWT6jcqyWdozhMc37H3EHPTmYhaIgqTh5FwMmXesG5yQIDAQAB",
+  "permissions": ["alarms", "scripting"],
+  "host_permissions": [
+    "https://fakecrime.bio/*",
+    "http://127.0.0.1:24120/*",
+    "http://127.0.0.1:24121/*",
+    "http://127.0.0.1:24122/*",
+    "http://127.0.0.1:24123/*",
+    "http://127.0.0.1:24124/*"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://fakecrime.bio/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "fakecrime-mcp: not connected"
+  }
+}

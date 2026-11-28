@@ -1,0 +1,53 @@
+{
+  "name": "fakecrime-mcp",
+  "version": "0.1.0",
+  "description": "Unofficial Model Context Protocol server that lets AI agents read and edit a fakecrime.bio page",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "fakecrime",
+    "fakecrime.bio",
+    "bio"
+  ],
+  "license": "MIT",
+  "author": "velyn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/velyndev/fakecrime-mcp.git"
+  },
+  "homepage": "https://github.com/velyndev/fakecrime-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/velyndev/fakecrime-mcp/issues"
+  },
+  "type": "module",
+  "bin": {
+    "fakecrime-mcp": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "extension"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc -p test",
+    "test": "vitest run",
+    "format": "prettier --write . --ignore-path .gitignore --ignore-path .git/info/exclude",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/ws": "^8.18.2",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
