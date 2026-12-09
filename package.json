@@ -1,6 +1,6 @@
 {
   "name": "fakecrime-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Unofficial Model Context Protocol server that lets AI agents read and edit a fakecrime.bio page",
   "keywords": [
     "mcp",

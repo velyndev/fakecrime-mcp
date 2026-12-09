@@ -1,11 +1,11 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import { RANGES, type RangedField } from '../fakecrime/reference.js';
 import {
   asStored,
   choice,
   color,
   describeError,
-  number,
   OVERWRITE,
   patch,
   PLAN_NOTE,
@@ -22,51 +22,64 @@ type Changes = Record<string, unknown>;
 // site's own names for them have none.
 const EMBED_PREFIX = 'embed_';
 
-const opacity = (of: string) => number(`Opacity of ${of}, from 0 (transparent) to 100 (opaque).`);
-const speed = (of: string) =>
-  number(`Speed of ${of}, as a duration in milliseconds from 100 up. Larger is slower.`);
+// The site's errors don't say which setting they refuse, so a number out of range fails here,
+// with its name.
+function ranged(field: RangedField, about: string, unit = '') {
+  const { min, max } = RANGES[field];
+  return z.number().min(min).max(max).describe(`${about} From ${min} to ${max}${unit}.`);
+}
+
+const opacity = (field: RangedField, of: string) =>
+  ranged(field, `Opacity of ${of}, where 0 is transparent and 100 opaque.`, ' percent');
+const blur = (field: RangedField, of: string) => ranged(field, `Blur of ${of}.`, ' pixels');
+const speed = (field: RangedField, of: string) =>
+  ranged(field, `Speed of ${of}, as a duration. Larger is slower.`, ' milliseconds');
 
 export const DESIGN = z
   .strictObject({
     layout: choice('layout', 'Overall arrangement of the page.'),
     alignment: choice('alignment', 'Horizontal alignment of the content.'),
     placement: choice('placement', 'Vertical position of the content on the page.'),
-    page_zoom: number('Zoom of the whole page.'),
+    page_zoom: ranged('page_zoom', 'Zoom of the whole page.', ' percent'),
     theme_color: color('Accent color of the page.'),
     icon_color: color('Color of the icons.'),
     icon_glow: toggle('Whether the icons glow.'),
     primary_text_color: color('Color of the main text.'),
     secondary_text_color: color('Color of the less prominent text.'),
     box_color: color('Fill color of the box.'),
-    box_opacity: opacity('the box fill'),
-    box_width: number('Width of the box.'),
-    box_spacing: number('Spacing of the content inside the box.'),
-    box_blur: number('Blur of the box.'),
-    box_radius: number('Corner radius of the box.'),
+    box_opacity: opacity('box_opacity', 'the box fill'),
+    box_width: ranged('box_width', 'Width of the box.', ' pixels'),
+    box_spacing: ranged('box_spacing', 'Spacing of the content inside the box.', ' pixels'),
+    box_blur: blur('box_blur', 'the box'),
+    box_radius: ranged('box_radius', 'Corner radius of the box.', ' pixels'),
     box_shadow_color: color('Color of the box shadow.'),
-    box_shadow_opacity: opacity('the box shadow'),
+    box_shadow_opacity: opacity('box_shadow_opacity', 'the box shadow'),
     box_tilt: choice('box_tilt', 'How the box tilts with the pointer.'),
     box_tilt_area: choice('box_tilt_area', 'Area in which pointer movement tilts the box.'),
-    border_width: number('Width of the box border.'),
+    border_width: ranged('border_width', 'Width of the box border.', ' pixels'),
     border_color: color('Color of the box border.'),
-    border_opacity: opacity('the box border'),
+    border_opacity: opacity('border_opacity', 'the box border'),
     border_style: choice('border_style', 'Line style of the box border.'),
     border_animation: choice('border_animation', 'Animation of the box border.'),
-    border_animation_speed: speed('the border animation'),
+    border_animation_speed: ranged(
+      'border_animation_speed',
+      'Speed of the border animation, as the duration of one round. Larger is slower.',
+      ' seconds',
+    ),
     background_size: choice('background_size', 'How the background image or video fills the page.'),
-    background_blur: number('Blur of the background.'),
-    background_opacity: opacity('the background image or video'),
+    background_blur: blur('background_blur', 'the background'),
+    background_opacity: opacity('background_opacity', 'the background image or video'),
     background_color: color('Color of the page background.'),
     background_sound: toggle('Whether a video background plays with sound.'),
     parallax: choice('parallax', 'Parallax movement of the background.'),
-    banner_opacity: opacity('the banner'),
-    banner_blur: number('Blur of the banner.'),
+    banner_opacity: opacity('banner_opacity', 'the banner'),
+    banner_blur: blur('banner_blur', 'the banner'),
     avatar_decoration: choice(
       'avatar_decoration',
       'Decoration around the avatar. The choices depend on the account, so they are listed ' +
         'only when the site provided them.',
     ),
-    avatar_radius: number('Corner radius of the avatar.'),
+    avatar_radius: ranged('avatar_radius', 'Corner radius of the avatar.', ' pixels'),
     font: choice('font', 'Font of the page.'),
   })
   .partial();
@@ -75,17 +88,17 @@ export const EFFECTS = z
   .strictObject({
     username_sparkles: choice('username_sparkles', 'Color of the sparkles around the username.'),
     username_animation: choice('username_animation', 'Animation of the username.'),
-    username_animation_speed: speed('the username animation'),
+    username_animation_speed: speed('username_animation_speed', 'the username animation'),
     username_glow: toggle('Whether the username glows.'),
     page_overlay: choice('page_overlay', 'Effect layered over the page.'),
     page_overlay_area: choice('page_overlay_area', 'Part of the page the overlay covers.'),
     page_enter_animation: choice('page_enter_animation', 'Animation played when the page opens.'),
-    page_enter_animation_speed: speed('the page enter animation'),
+    page_enter_animation_speed: speed('page_enter_animation_speed', 'the page enter animation'),
     cursor: choice('cursor', 'Mouse cursor shown on the page.'),
     cursor_trail: choice('cursor_trail', 'Effect that follows the cursor.'),
     click_effect: choice('click_effect', 'Visual effect shown where a visitor clicks.'),
     click_sound: choice('click_sound', 'Sound played when a visitor clicks.'),
-    reveal_screen_blur: number('Blur of the reveal screen in pixels, from 0 to 100.'),
+    reveal_screen_blur: blur('reveal_screen_blur', 'the reveal screen'),
     reveal_screen_text: text(
       'Text on the reveal screen, up to 1000 characters and 10 lines. It takes bracket tags such ' +
         'as [b]bold[/b]; `get_options` lists them all under `text_formatting`.',
@@ -97,7 +110,10 @@ const METADATA = z
   .strictObject({
     page_title: text('Title shown in the browser tab.'),
     page_title_animation: choice('page_title_animation', 'Animation of the browser tab title.'),
-    page_title_animation_speed: speed('the browser tab title animation'),
+    page_title_animation_speed: speed(
+      'page_title_animation_speed',
+      'the browser tab title animation',
+    ),
     embed_site_name: text('Site name shown in the embed.'),
     embed_title: text('Title of the embed. This is not the browser tab title.'),
     embed_description: text('Description text of the embed.'),

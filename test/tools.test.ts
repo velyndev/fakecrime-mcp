@@ -132,6 +132,9 @@ describe('get_options', () => {
       'user_id_position',
     ]);
     expect(limits.text.description).toBe('2000 characters, 25 lines');
+    expect(limits.numbers.box_width).toBe('400 to 1800');
+    expect(limits.numbers.border_animation_speed).toBe('1 to 10');
+    expect(limits.premium_only).toContain('page_overlay');
     expect(text_formatting.tags).toContain('[b]Bold[/b]');
   });
 

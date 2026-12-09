@@ -77,7 +77,7 @@ const linkType = z
 
 const linkValue = text(
   'The address to open for type URL, the text to copy for Copyable Text, or the email address ' +
-    'for Email.',
+    'for Email. Text to copy and email addresses take up to 100 characters.',
 );
 
 const link = z
@@ -87,8 +87,8 @@ const link = z
       'Platform whose icon the link shows, for example GitHub, Discord, Spotify or Website.',
     ),
     style: choice('link_style', 'How the link is drawn.'),
-    title: text('Title of the link.'),
-    description: text('Text shown with the title.'),
+    title: text('Title of the link, up to 75 characters.'),
+    description: text('Text shown with the title, up to 150 characters.'),
     color: color('Color of the link.'),
   })
   .partial();
@@ -107,7 +107,7 @@ const showcase = z.strictObject({
 });
 
 const song = z.strictObject({
-  name: text('Title of the song.'),
+  name: text('Title of the song, up to 100 characters.'),
   url: text('Link shown with the song, for example its page on a streaming service.'),
 });
 

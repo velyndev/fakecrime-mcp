@@ -382,6 +382,51 @@ export const OPTIONS_SNAPSHOT: Record<string, string[]> = {
   ],
 };
 
+/** The range the dashboard allows for each number setting, as the site's own code states it. */
+export const RANGES = {
+  page_zoom: { min: 50, max: 200 },
+  box_opacity: { min: 0, max: 100 },
+  box_width: { min: 400, max: 1800 },
+  box_spacing: { min: 25, max: 100 },
+  box_blur: { min: 0, max: 100 },
+  box_radius: { min: 0, max: 50 },
+  box_shadow_opacity: { min: 0, max: 100 },
+  border_width: { min: 0, max: 5 },
+  border_opacity: { min: 0, max: 100 },
+  border_animation_speed: { min: 1, max: 10 },
+  background_blur: { min: 0, max: 100 },
+  background_opacity: { min: 0, max: 100 },
+  banner_opacity: { min: 0, max: 100 },
+  banner_blur: { min: 0, max: 100 },
+  avatar_radius: { min: 0, max: 50 },
+  username_animation_speed: { min: 100, max: 500 },
+  page_enter_animation_speed: { min: 100, max: 500 },
+  reveal_screen_blur: { min: 0, max: 100 },
+  page_title_animation_speed: { min: 100, max: 500 },
+} as const;
+
+export type RangedField = keyof typeof RANGES;
+
+/** Settings the dashboard marks as premium. A free account can't set them. */
+export const PREMIUM_ONLY = [
+  'font',
+  'cursor',
+  'cursor_trail',
+  'click_effect',
+  'click_sound',
+  'username_sparkles',
+  'page_overlay',
+  'box_tilt',
+  'page_title_animation',
+  'page_enter_animation',
+  'reveal_screen_text',
+  'reveal_screen_blur',
+  'border_animation',
+  'username_animation',
+  'track_cover_animation',
+  'parallax',
+];
+
 export const LIMITS = {
   text: {
     username: '25 characters',
@@ -389,16 +434,25 @@ export const LIMITS = {
     description: '2000 characters, 25 lines',
     location: '50 characters',
     reveal_screen_text: '1000 characters, 10 lines',
+    link_title: '75 characters',
+    link_description: '150 characters',
+    link_copyable_text: '100 characters',
+    link_email: '100 characters',
     showcase_title: '75 characters',
     showcase_content: '1500 characters',
     tag: '50 characters',
+    song_name: '100 characters',
     custom_badge_name: '32 characters',
   },
   numbers: {
-    opacity_fields: '0 to 100',
-    reveal_screen_blur: '0 to 100, in pixels',
-    animation_speeds: 'milliseconds, 100 or more',
+    ...Object.fromEntries(
+      Object.entries(RANGES).map(([field, { min, max }]) => [field, `${min} to ${max}`]),
+    ),
+    units:
+      'page_zoom is a percentage. Animation speeds are durations in milliseconds, except ' +
+      'border_animation_speed, which is in seconds. Blurs are in pixels.',
   },
+  premium_only: PREMIUM_ONLY,
   colors: '#rrggbb',
   plans: {
     free: { links: 5, showcases: 1, tags: 5, songs: 1, storage: '250 MB' },

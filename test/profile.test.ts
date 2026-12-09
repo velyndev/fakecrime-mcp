@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { envelope, sampleBio } from './fixtures.js';
-import { call, changingBio, connect, FIELD_NOT_NAMED, invalid, withBio } from './harness.js';
+import { call, changingBio, connect, done, FIELD_NOT_NAMED, invalid, withBio } from './harness.js';
 
 describe('update_profile', () => {
   it('sends only the given fields', async () => {
@@ -59,7 +59,7 @@ describe('update_profile', () => {
 });
 
 describe('update_visibility', () => {
-  it('sends positions as text and switches as booleans', async () => {
+  it('saves the reveal screen switch with the bio settings, as the dashboard does', async () => {
     const { client, requests } = await connect();
     const { text } = await call(client, 'update_visibility', {
       views_position: 'Page Top Left',
@@ -72,9 +72,37 @@ describe('update_visibility', () => {
       {
         method: 'PATCH',
         path: '/api/bio/visibility',
-        body: { views_position: 'Page Top Left', show_reveal_screen: false, hide_watermark: true },
+        body: { views_position: 'Page Top Left', hide_watermark: true },
       },
+      { method: 'PATCH', path: '/api/bio', body: { show_reveal_screen: false } },
     ]);
+  });
+
+  it('sends the reveal screen switch alone in one request', async () => {
+    const { client, requests } = await connect();
+    await call(client, 'update_visibility', { show_reveal_screen: true });
+
+    expect(requests).toEqual([
+      { method: 'PATCH', path: '/api/bio', body: { show_reveal_screen: true } },
+    ]);
+  });
+
+  it('says what was saved when the reveal screen switch fails after the rest', async () => {
+    const { client } = await connect(({ path }) =>
+      path === '/api/bio'
+        ? envelope(403, 'premiumRequired', 'This option requires Premium.')
+        : done(),
+    );
+    const { isError, text } = await call(client, 'update_visibility', {
+      hide_watermark: true,
+      show_reveal_screen: false,
+    });
+
+    expect(isError).toBe(true);
+    expect(text).toBe(
+      'fakecrime.bio rejected the request (premiumRequired): This option requires Premium. ' +
+        'This error concerns show_reveal_screen only. Already saved: hide_watermark.',
+    );
   });
 
   it('rejects a call without fields before any request', async () => {

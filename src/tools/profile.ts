@@ -1,13 +1,16 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import {
+  asStored,
   choice,
   CREATE,
   createdId,
+  describeError,
   idOf,
   OVERWRITE,
   patch,
   PLAN_NOTE,
+  requireChanges,
   text,
   toggle,
   tool,
@@ -20,6 +23,27 @@ const aliasId = idOf('alias', 'profile');
 
 function pageUrl(slug: string): string {
   return `https://fakecrime.bio/${slug}`;
+}
+
+// The dashboard saves the reveal screen switch with the reveal screen's other settings, through
+// /api/bio, and the positions and the watermark through /api/bio/visibility.
+async function saveVisibility(ctx: ToolContext, changes: Record<string, unknown>) {
+  const fields = requireChanges(changes);
+  const { show_reveal_screen, ...rest } = changes;
+  const saved = Object.keys(rest);
+  if (saved.length > 0) {
+    await ctx.client.send('PATCH', '/api/bio/visibility', { json: asStored(rest) });
+  }
+  if (show_reveal_screen !== undefined) {
+    try {
+      await ctx.client.send('PATCH', '/api/bio', { json: { show_reveal_screen } });
+    } catch (error) {
+      if (saved.length === 0) throw error;
+      const note = `This error concerns show_reveal_screen only. Already saved: ${saved.join(', ')}.`;
+      throw new Error(describeError(error, note));
+    }
+  }
+  return `Updated ${fields.join(', ')}.`;
 }
 
 export function registerProfileTools(server: McpServer, ctx: ToolContext): void {
@@ -82,7 +106,7 @@ export function registerProfileTools(server: McpServer, ctx: ToolContext): void 
         .partial(),
       annotations: OVERWRITE,
     },
-    tool((changes) => patch(ctx, '/api/bio/visibility', changes)),
+    tool((changes) => saveVisibility(ctx, changes)),
   );
 
   server.registerTool(

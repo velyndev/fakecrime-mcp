@@ -64,6 +64,42 @@ describe('update_design', () => {
     );
   });
 
+  it.each([
+    ['box_width', 399],
+    ['box_width', 1801],
+    ['page_zoom', 49],
+    ['border_width', 6],
+    ['box_spacing', 24],
+    ['avatar_radius', 51],
+    ['border_animation_speed', 300],
+  ])(
+    'refuses %s %d, outside the range of the dashboard, before any request',
+    async (field, value) => {
+      const { client, requests } = await connect();
+      const { isError, text } = await call(client, 'update_design', { [field]: value });
+
+      expect(isError).toBe(true);
+      expect(text).toContain(field);
+      expect(requests).toEqual([]);
+    },
+  );
+
+  it('takes the border animation speed in seconds', async () => {
+    const { client, requests } = await connect();
+    await call(client, 'update_design', { border_animation_speed: 6, border_width: 0 });
+
+    expect(requests[0]?.body).toEqual({ border_animation_speed: '6', border_width: '0' });
+  });
+
+  it('names the range of each number setting', async () => {
+    const { client } = await connect();
+    const settings = await describedArguments(client, 'update_design');
+
+    expect(settings.box_width?.description).toContain('From 400 to 1800 pixels.');
+    expect(settings.border_animation_speed?.description).toContain('From 1 to 10 seconds.');
+    expect(settings.page_zoom?.description).toContain('From 50 to 200 percent.');
+  });
+
   it('takes the settings of the design section of get_bio', async () => {
     const { client } = await connect();
     const settings = await describedArguments(client, 'update_design');
@@ -77,7 +113,7 @@ describe('update_effects', () => {
     const { client, requests } = await connect();
     const { text } = await call(client, 'update_effects', {
       username_glow: true,
-      page_enter_animation_speed: 600,
+      page_enter_animation_speed: 400,
       reveal_screen_blur: 0,
       reveal_screen_text: '[b]Knock first[/b]',
     });
@@ -91,12 +127,24 @@ describe('update_effects', () => {
         path: '/api/bio',
         body: {
           username_glow: true,
-          page_enter_animation_speed: '600',
+          page_enter_animation_speed: '400',
           reveal_screen_blur: '0',
           reveal_screen_text: '[b]Knock first[/b]',
         },
       },
     ]);
+  });
+
+  it.each([
+    ['username_animation_speed', 99],
+    ['page_enter_animation_speed', 501],
+    ['reveal_screen_blur', 101],
+  ])('refuses %s %d before any request', async (field, value) => {
+    const { client, requests } = await connect();
+    const { isError } = await call(client, 'update_effects', { [field]: value });
+
+    expect(isError).toBe(true);
+    expect(requests).toEqual([]);
   });
 
   it('takes the settings of the effects section of get_bio', async () => {
