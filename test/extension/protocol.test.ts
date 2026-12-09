@@ -26,6 +26,8 @@ describe('fromServer', () => {
       },
     ],
     ['a chunk', { type: 'chunk', id: 'a1', data: 'YWJj' }],
+    ['a list of servers', { type: 'servers', ports: [24121, 24123] }],
+    ['an empty list of servers', { type: 'servers', ports: [] }],
   ])('returns %s as it is', (_name, message) => {
     expect(fromServer(frame(message))).toEqual(message);
   });
@@ -60,6 +62,13 @@ describe('fromServer', () => {
     ],
     ['a chunk without data', frame({ type: 'chunk', id: 'a1' })],
     ['a chunk whose id is not text', frame({ type: 'chunk', id: 1, data: 'YWJj' })],
+    ['a list of servers without ports', frame({ type: 'servers' })],
+    ['a list of servers whose ports are text', frame({ type: 'servers', ports: '24121' })],
+    [
+      'a list of servers with a port that is not a number',
+      frame({ type: 'servers', ports: ['1'] }),
+    ],
+    ['a list of servers with a fractional port', frame({ type: 'servers', ports: [24121.5] })],
   ])('returns nothing for %s', (_name, data) => {
     expect(fromServer(data)).toBeUndefined();
   });

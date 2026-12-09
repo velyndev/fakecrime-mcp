@@ -594,7 +594,7 @@ The server reads one environment variable:
 | --------------------- | -------------------------------------------------------------------------------------- |
 | `FAKECRIME_MCP_TOKEN` | The access token for `--http`. When it is not set, each start uses a new random token. |
 
-Every running server also listens on `127.0.0.1` for the extension, on the first free port from 24120 to 24124. That is one port for each assistant app that runs the server at the same time. A server that has no extension connected moves to a lower port of that range once one has become free, because the extension looks for new servers from the lowest port up.
+Every running server also listens on `127.0.0.1` for the extension, on the first free port from 24120 to 24124. That is one port for each assistant app that runs the server at the same time. A server that has an extension connected tells it which other ports of the range have a server, so the extension joins those without trying empty ports. A server that has no extension connected moves to a lower port of that range once one has become free, because an extension with no server looks on the lowest port only.
 
 ## Tools
 
@@ -776,7 +776,7 @@ If the card on `chrome://extensions` shows an ID other than `aglmdobdikpbdfbbcje
 
 **You use more than one browser, or more than one browser profile.** Every profile has its own extensions and its own sign-in to fakecrime.bio. Install the extension in the profile in which you are signed in to the account you want to edit, and keep that profile running. If the extension is switched on in several profiles or browsers at once, all of them connect, and the server works with the one that has been connected longest. That can be an account you did not mean. Switch the extension off in the others.
 
-**The extension's card on `chrome://extensions` has an Errors button, and the entry reads "WebSocket connection to 'ws://127.0.0.1:24120/' failed".** That entry is a look for a server at a moment when none was running. The extension looks at one port at a time, and when nothing listens there, the browser writes the entry itself. The extension can neither prevent nor remove it. It is harmless: nothing is broken, and the extension connects as soon as a server starts. While one server is connected, the same entry can appear for the next port, 24121.
+**The extension's card on `chrome://extensions` has an Errors button, and the entry reads "WebSocket connection to 'ws://127.0.0.1:24120/' failed".** That entry is a look for a server at a moment when none was running. While no server is connected, the extension looks on port 24120, first after 5 seconds and then less often, until it looks about twice a minute. When nothing listens there, the browser writes the entry itself. The extension can neither prevent nor remove it. It is harmless: nothing is broken, and the extension connects within half a minute of a server starting. While a server is connected, the extension makes no such looks, because that server names the ports where the others listen.
 
 **The server does not start and says that none of the ports 24120 to 24124 is free.** Every running fakecrime-mcp server takes one of these five ports. Close an assistant app that runs the server, or end leftover `node` processes of it, then start again.
 

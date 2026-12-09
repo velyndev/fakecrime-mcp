@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { z } from 'zod';
 import { NotConnectedError, UnavailableError } from './errors.js';
@@ -12,6 +12,8 @@ export const EXTENSION_ID = 'aglmdobdikpbdfbbcjelljplagdknmmc';
 
 // A sleeping extension wakes every 30 seconds to look for servers.
 const CONNECT_WAIT_MS = 35_000;
+// How often a server with an extension checks which other ports of the range have a server.
+const PEERS_MS = 5_000;
 // A chunk travels as base64 in one JSON message, far below the 64 MiB the browser allows a
 // message between the parts of an extension.
 const CHUNK_BYTES = 1024 * 1024;
@@ -23,6 +25,8 @@ type FormPart =
  * Everything that crosses the socket. The server sends `request`, followed by the bytes of its
  * file parts as base64 `chunk`s, one file after the other. The extension confirms each chunk with
  * `ack`, answers the request with `response` or `error`, and sends `keepalive` to stay awake.
+ * The server also sends `servers`, the other ports of the range where a server listens, so that
+ * the extension connects to those without trying ports where nothing listens.
  */
 export type Message =
   | {
@@ -45,7 +49,8 @@ export type Message =
       text: string;
     }
   | { type: 'error'; id: string; message: string }
-  | { type: 'keepalive' };
+  | { type: 'keepalive' }
+  | { type: 'servers'; ports: number[] };
 
 type FromExtension = Extract<Message, { type: 'ack' | 'response' | 'error' | 'keepalive' }>;
 
@@ -82,7 +87,11 @@ interface Exchange {
 }
 
 /** Listens on the first free port of `ports` for the browser extension. */
-export async function openBridge(ports = PORTS, connectWaitMs = CONNECT_WAIT_MS): Promise<Bridge> {
+export async function openBridge(
+  ports = PORTS,
+  connectWaitMs = CONNECT_WAIT_MS,
+  peersMs = PEERS_MS,
+): Promise<Bridge> {
   const first = await listen(ports);
   if (!first) {
     throw new Error(
@@ -94,8 +103,23 @@ export async function openBridge(ports = PORTS, connectWaitMs = CONNECT_WAIT_MS)
   let server = first.on('connection', accept);
   let withoutExtensionSince = Date.now();
   let moving: Promise<void> | undefined;
+  // What each extension was last told, so that it hears again only when that changes.
+  const told = new WeakMap<WebSocket, string>();
+  const peers = setInterval(() => void tellPeers().catch(() => undefined), peersMs).unref();
 
   const port = () => (server.address() as AddressInfo).port;
+
+  async function tellPeers(): Promise<void> {
+    if (server.clients.size === 0) return;
+    const others = ports.filter((other) => other !== port());
+    const taken = await Promise.all(others.map(isListening));
+    const list = JSON.stringify(others.filter((_, index) => taken[index]));
+    for (const socket of server.clients) {
+      if ((told.get(socket) ?? '[]') === list) continue;
+      told.set(socket, list);
+      send(socket, { type: 'servers', ports: JSON.parse(list) });
+    }
+  }
 
   function accept(socket: WebSocket): void {
     // A peer that does not keep to the protocol is not the extension. It is cut off, and what
@@ -210,6 +234,7 @@ export async function openBridge(ports = PORTS, connectWaitMs = CONNECT_WAIT_MS)
     connected: async () => void (await extension()),
     close: () =>
       new Promise((resolve) => {
+        clearInterval(peers);
         for (const socket of server.clients) socket.terminate();
         server.close(() => resolve());
       }),
@@ -235,6 +260,18 @@ async function listen(ports: readonly number[]): Promise<WebSocketServer | undef
     }
   }
   return undefined;
+}
+
+/** Whether something accepts a connection on `port` of this computer. */
+function isListening(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ host: '127.0.0.1', port });
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('error', () => resolve(false));
+  });
 }
 
 function parse(data: RawData): FromExtension | undefined {

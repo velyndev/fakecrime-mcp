@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import type { Socket } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { EXTENSION_ID, openBridge, type Bridge, type Message } from '../src/fakecrime/bridge.js';
 import { NotConnectedError, UnavailableError } from '../src/fakecrime/errors.js';
@@ -47,8 +47,8 @@ afterEach(async () => {
   await Promise.all(bridges.map((bridge) => bridge.close()));
 });
 
-async function bridgeOn(from = ports, connectWaitMs?: number): Promise<Bridge> {
-  const bridge = await openBridge(from, connectWaitMs);
+async function bridgeOn(from = ports, connectWaitMs?: number, peersMs?: number): Promise<Bridge> {
+  const bridge = await openBridge(from, connectWaitMs, peersMs);
   bridges.push(bridge);
   return bridge;
 }
@@ -84,6 +84,43 @@ describe('listening', () => {
     await expect(openBridge(two)).rejects.toThrow(
       `None of the ports ${two[0]} to ${two[1]} on 127.0.0.1 is free.`,
     );
+  });
+});
+
+describe('other servers', () => {
+  const PEERS_MS = 20;
+
+  async function listsOn(bridge: Bridge): Promise<number[][]> {
+    const lists: number[][] = [];
+    await extensionOn(bridge, (message) => {
+      if (message.type === 'servers') lists.push(message.ports);
+    });
+    return lists;
+  }
+
+  it('are named to a connected extension when they change, and only then', async () => {
+    const first = await bridgeOn(ports, undefined, PEERS_MS);
+    const second = await bridgeOn();
+    const lists = await listsOn(first);
+
+    await vi.waitFor(() => expect(lists).toEqual([[ports[1]]]));
+    const third = await bridgeOn();
+    await vi.waitFor(() => expect(lists.at(-1)).toEqual([ports[1], ports[2]]));
+    await second.close();
+    await vi.waitFor(() => expect(lists.at(-1)).toEqual([ports[2]]));
+    await sleep(PEERS_MS * 5);
+
+    expect(lists).toEqual([[ports[1]], [ports[1], ports[2]], [ports[2]]]);
+    expect(third.port).toBe(ports[2]);
+  });
+
+  it('are not mentioned while there are none', async () => {
+    const bridge = await bridgeOn(ports, undefined, PEERS_MS);
+    const lists = await listsOn(bridge);
+
+    await sleep(PEERS_MS * 5);
+
+    expect(lists).toEqual([]);
   });
 });
 

@@ -26,6 +26,7 @@ export function fromServer(data) {
     const message = JSON.parse(data);
     if (message.type === 'request' && isRequest(message)) return message;
     if (message.type === 'chunk' && isString(message.id) && isString(message.data)) return message;
+    if (message.type === 'servers' && message.ports.every(Number.isSafeInteger)) return message;
   } catch {}
   return undefined;
 }

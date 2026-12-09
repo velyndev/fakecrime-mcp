@@ -8,12 +8,19 @@ import { envelope, freePorts } from '../fixtures.js';
 import { fetched, openPage, type Page } from './page.js';
 
 // The worker looks on fixed ports. Here it gets free ones, so that a test never talks to a server
-// that is really running on this computer.
+// that is really running on this computer, and it looks again without waiting after a miss.
 const ports = vi.hoisted((): number[] => []);
-vi.mock('../../extension/servers.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../extension/servers.js')>()),
-  PORTS: ports,
-}));
+vi.mock('../../extension/servers.js', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../extension/servers.js')>();
+  return {
+    ...original,
+    PORTS: ports,
+    createServers: (options: object) =>
+      original.createServers({ ...options, firstWaitMs: 0 } as Parameters<
+        typeof original.createServers
+      >[0]),
+  };
+});
 
 interface Tab {
   id: number;
