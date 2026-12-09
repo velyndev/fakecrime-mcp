@@ -1,0 +1,57 @@
+# Every push to main is tested. When package.json carries a version that has no release yet, the
+# push also publishes one, with fakecrime-mcp.zip: the bundled server and the extension.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Find the version
+        id: version
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null; then
+            echo "Release $tag exists already. Raise the version in package.json to publish a new one."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build fakecrime-mcp.zip
+        if: steps.version.outputs.new == 'true'
+        run: |
+          npm run release
+          cd release
+          zip -qr ../fakecrime-mcp.zip fakecrime-mcp
+
+      - name: Publish the release
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" fakecrime-mcp.zip --target "$GITHUB_SHA" --title "$TAG" --generate-notes

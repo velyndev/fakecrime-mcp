@@ -21,7 +21,7 @@ Usage:
   fakecrime-mcp extension [<folder>]
   fakecrime-mcp status
 
-  Through npx, fakecrime-mcp stands for:
+  Here, fakecrime-mcp stands for:
   ${RUN_COMMAND}
 
 Commands:

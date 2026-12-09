@@ -1,4 +1,4 @@
-import { RUN_COMMAND } from '../version.js';
+import { BUNDLED } from '../extension.js';
 
 export class FakecrimeError extends Error {
   constructor(message: string) {
@@ -12,7 +12,8 @@ export class NotConnectedError extends FakecrimeError {
     super(
       'The fakecrime-mcp browser extension is not connected. Open the browser where you are ' +
         'signed in to fakecrime.bio and check on its extensions page that fakecrime-mcp is ' +
-        `installed and switched on, then try again. \`${RUN_COMMAND} extension\` installs it.`,
+        'installed and switched on, then try again. To install it, switch on Developer mode ' +
+        `there, click "Load unpacked" and choose ${BUNDLED}.`,
     );
   }
 }

@@ -33,6 +33,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "release": "node scripts/release.mjs",
     "typecheck": "tsc -p test",
     "test": "vitest run",
     "format": "prettier --write . --ignore-path .gitignore --ignore-path .git/info/exclude",
@@ -46,6 +47,7 @@
   "devDependencies": {
     "@types/node": "^22.20.7",
     "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
     "prettier": "^3.10.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

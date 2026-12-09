@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { copyExtension, defaultExtensionFolder } from '../../src/extension.js';
+import { BUNDLED, copyExtension, defaultExtensionFolder } from '../../src/extension.js';
 
 const bundled = new URL('../../extension/', import.meta.url);
 
@@ -41,6 +41,11 @@ describe('copyExtension', () => {
     expect(readFileSync(join(dir, 'worker.js'), 'utf8')).toBe(
       readFileSync(new URL('worker.js', bundled), 'utf8'),
     );
+  });
+
+  it('leaves the bundled extension alone when it is the folder named', () => {
+    expect(copyExtension(BUNDLED)).toBe(BUNDLED);
+    expect(readdirSync(BUNDLED).sort()).toEqual(readdirSync(bundled).sort());
   });
 
   it('refuses a folder that holds something else', () => {

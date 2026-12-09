@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BUNDLED } from '../src/extension.js';
 import { FakecrimeClient } from '../src/fakecrime/client.js';
 import {
   ApiError,
@@ -163,8 +164,8 @@ describe('send', () => {
     await expect(client.send('GET', '/api/session')).rejects.toThrow(
       'The fakecrime-mcp browser extension is not connected. Open the browser where you are ' +
         'signed in to fakecrime.bio and check on its extensions page that fakecrime-mcp is ' +
-        'installed and switched on, then try again. ' +
-        '`npx -y --allow-git=root github:velyndev/fakecrime-mcp extension` installs it.',
+        'installed and switched on, then try again. To install it, switch on Developer mode ' +
+        `there, click "Load unpacked" and choose ${BUNDLED}.`,
     );
   });
 });
