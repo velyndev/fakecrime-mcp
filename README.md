@@ -4,15 +4,37 @@ Let your AI assistant edit your [fakecrime.bio](https://fakecrime.bio) page. Ask
 
 fakecrime-mcp is an [MCP](https://modelcontextprotocol.io/) server with a small browser extension. It works with Claude, ChatGPT, Codex, Gemini, Cursor, VS Code and any other assistant that supports MCP. It is a community project, not made by fakecrime, and a change on the site can break it.
 
-## What it can do
+## What it can change
 
-- **Profile:** username, slug, description, location, aliases, and whether the view count and user ID show.
-- **Look:** layout, colors, fonts, the box, background, banner, avatar style, username effects, overlay, cursor, click effects, enter animation, music player, tab title and share embed.
-- **Links, showcases, tags and songs:** add, edit, hide, reorder and delete.
-- **Badges:** reorder, hide, recolor and sync from Discord. Rename custom badges you own, give them an icon, and give them to other users.
-- **Files:** upload or remove your avatar, banner, background, favicon, font, cursor, link icons and song files, from a link or a file on your computer.
-- **Image host:** change its settings, upload, list and delete uploads.
-- **Stats:** views over time, and views by referrer, country and device.
+Almost everything on the bio part of your dashboard:
+
+- **Profile**
+  - Username, slug, description and location
+  - How your join date shows
+  - Aliases: add, rename, remove, or swap one with your slug (the old address keeps working)
+  - Where the view count and user ID show, the reveal screen and the watermark
+- **Look**
+  - Layout, colors, font, the box and its border
+  - Background, banner and avatar styling
+  - Username effects, page overlay, enter animation, cursor and click effects
+  - Blur and text of the reveal screen
+  - Music player: its form, playback order and cover animation
+  - Browser tab title and the embed people see when you share your link
+- **Links:** add links that open a URL, copy a text or start an email. Change the icon, style, title, description or color
+- **Showcases:** embedded cards for a Discord server or profile, a song, album, playlist, artist or video
+- **Tags:** text and color
+- **Songs:** upload the audio with a cover, background and link, or swap any of those later
+- **All of those lists:** hide, show, reorder and delete items
+- **Badges**
+  - Reorder, hide, recolor and sync from your linked Discord account
+  - Custom badges you own: rename, set an icon, give them to other users or take them back
+- **Files:** avatar, banner, background, favicon, share image, custom font, custom cursor and link icons. Upload from a link or from a file on your computer, or remove them
+- **Image host**
+  - Settings: the domain of your upload links, their file names, the link preview and the Discord webhook
+  - Upload images and videos, list your uploads, delete them one at a time
+- **Stats (read only):** views over time, and views by referrer, country and device
+
+It can't create or delete custom badges, add the site's own badges, or change account settings such as email and password.
 
 Things you can ask:
 
@@ -26,6 +48,31 @@ Your plan's limits still apply. The site refuses what your plan does not include
 ## How it works
 
 The server runs on your computer. The browser extension makes each change from your own fakecrime.bio tab, the way the dashboard does, so you stay signed in where you already are. Keep the browser open while you use the assistant. If no fakecrime.bio tab is open, the extension opens one in the background.
+
+## Supported assistants
+
+Any assistant that supports MCP works. These are the common ones:
+
+| Assistant                               | Works                                                       |
+| --------------------------------------- | ----------------------------------------------------------- |
+| Claude Code                             | Yes                                                         |
+| Claude Desktop                          | Yes                                                         |
+| Claude on claude.ai and the mobile apps | Yes, through a [public URL](#web-and-mobile-assistants)     |
+| ChatGPT desktop app                     | Yes                                                         |
+| ChatGPT on the web                      | Yes, through a public URL, on plans with custom MCP servers |
+| Codex CLI and IDE extension             | Yes                                                         |
+| Gemini CLI                              | Yes                                                         |
+| Antigravity CLI and IDE                 | Yes                                                         |
+| Grok Build                              | Yes                                                         |
+| Grok on grok.com                        | Yes, through a public URL                                   |
+| Cursor                                  | Yes                                                         |
+| VS Code with GitHub Copilot             | Yes                                                         |
+| Devin Desktop (formerly Windsurf)       | Yes                                                         |
+| DeepSeek                                | Through Claude Code or Codex running a DeepSeek model       |
+
+Desktop apps, editors and command-line tools start the server on your computer, which is the easy setup. Web and mobile apps run on the vendor's servers and need the extra step under [Web and mobile assistants](#web-and-mobile-assistants).
+
+The extension runs in Chrome, Brave and Edge.
 
 ## Install
 
